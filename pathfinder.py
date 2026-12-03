@@ -22,28 +22,35 @@ class Graph:
         self.closed_edges: Set[frozenset] = set()
 
     def add_node(self, node: Node) -> None:
-        # TODO
-        raise NotImplementedError
+        if node not in self.adjacency:
+            self.adjacency[node] = []
 
     def add_edge(self, a: Node, b: Node, weight: float) -> None:
         """Add an undirected edge in both directions."""
-        # TODO
-        raise NotImplementedError
+        if weight < 0:
+            raise ValueError("Edge weight cannot be negative")
+
+        self.add_node(a)
+        self.add_node(b)
+        self.adjacency[a].append((b, weight))
+        if a != b:
+            self.adjacency[b].append((a, weight))
 
     def close_edge(self, a: Node, b: Node) -> None:
         """Mark the edge between a and b as closed (does not remove it from adjacency)."""
-        # TODO
-        raise NotImplementedError
+        self.closed_edges.add(frozenset((a, b)))
 
     def reopen_edge(self, a: Node, b: Node) -> None:
         """Reopen the connection between a and b."""
-        # TODO
-        raise NotImplementedError
+        self.closed_edges.discard(frozenset((a, b)))
 
     def neighbors(self, node: Node) -> List[Tuple[Node, float]]:
         """Return (neighbor, weight) pairs for edges that are currently open."""
-        # TODO
-        raise NotImplementedError
+        open_neighbors = []
+        for neighbor, weight in self.adjacency.get(node, []):
+            if frozenset((node, neighbor)) not in self.closed_edges:
+                open_neighbors.append((neighbor, weight))
+        return open_neighbors
 
 
 def dijkstra(graph: Graph, start: Node, end: Node) -> Optional[Tuple[float, List[Node]]]:
@@ -54,8 +61,37 @@ def dijkstra(graph: Graph, start: Node, end: Node) -> Optional[Tuple[float, List
     distance that no longer matches the current best-known distance
     for that node.
     """
-    # TODO
-    raise NotImplementedError
+    if start not in graph.adjacency or end not in graph.adjacency:
+        return None
+    if start == end:
+        return (0, [start])
+
+    distances = {node: float('inf') for node in graph.adjacency}
+    parents: Dict[Node, Node] = {}
+    distances[start] = 0
+    queue = [(0, start)]
+
+    while queue:
+        cost, current = heapq.heappop(queue)
+
+        if cost != distances[current]:
+            continue
+
+        if current == end:
+            path = [end]
+            while path[-1] != start:
+                path.append(parents[path[-1]])
+            path.reverse()
+            return (cost, path)
+
+        for neighbor, weight in graph.neighbors(current):
+            new_cost = cost + weight
+            if new_cost < distances[neighbor]:
+                distances[neighbor] = new_cost
+                parents[neighbor] = current
+                heapq.heappush(queue, (new_cost, neighbor))
+
+    return None
 
 
 def campus_route(map_graph: Graph, src: Node, dest: Node) -> Optional[Tuple[float, List[Node]]]:
@@ -64,5 +100,4 @@ def campus_route(map_graph: Graph, src: Node, dest: Node) -> Optional[Tuple[floa
     the current state of `map_graph` (including any active closures),
     return the shortest route from `src` to `dest`.
     """
-    # TODO
-    raise NotImplementedError
+    return dijkstra(map_graph, src, dest)
